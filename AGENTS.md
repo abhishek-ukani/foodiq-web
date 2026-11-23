@@ -14,3 +14,8 @@
 3. **Customer-Centric UX**:
    - Prioritize what the customer actually cares about: dish names, food imagery, price, delivery status, quick reordering, and ratings.
    - Avoid technical or administrative jargon (e.g., raw UUIDs or long cryptic order numbers) as primary titles.
+
+## Daily EOD Work Report Guidelines
+- When the user requests an End of Day (EOD) work report or today's activity summary:
+  - Aggregate and review all work completed across all Antigravity chats/sessions during the day (inspecting changes and history across both `foodIQ_web` and `foodIQ_admin`).
+  - Present the report in **simple plain text sentences separated by a blank line** (no bullet symbols, asterisks, or numbering).

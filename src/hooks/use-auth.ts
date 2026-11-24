@@ -15,5 +15,6 @@ export function useAuth() {
     isAdmin: profile?.role === 'admin',
     isDeliveryBoy: profile?.role === 'delivery_boy',
     isCustomer: profile?.role === 'customer',
+    isPendingVerification: profile ? !profile.is_verified : false,
   }
 }

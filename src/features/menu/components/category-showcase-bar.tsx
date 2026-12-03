@@ -13,13 +13,16 @@ export interface CategoryPillItem {
 
 export function getCategoryVisuals(cat: Partial<Tables<'categories'>> | null): { emoji: string; color: string } {
   if (!cat) return { emoji: '🍽️', color: 'bg-neutral-100 text-neutral-800' }
+  const catType = cat.category_type
   const slug = (cat.slug || '').toLowerCase()
-  if (slug.includes('thali')) return { emoji: '🍱', color: 'bg-amber-100/80 text-amber-900' }
-  if (slug.includes('farsan') || slug.includes('snack')) return { emoji: '🥟', color: 'bg-orange-100/80 text-orange-900' }
-  if (slug.includes('sabji') || slug.includes('shabji')) return { emoji: '🍛', color: 'bg-emerald-100/80 text-emerald-900' }
-  if (slug.includes('sweet')) return { emoji: '🍯', color: 'bg-yellow-100/80 text-yellow-900' }
-  if (slug.includes('beverage')) return { emoji: '🥛', color: 'bg-cyan-100/80 text-cyan-900' }
-  if (slug.includes('bread') || slug.includes('rotli')) return { emoji: '🫓', color: 'bg-amber-50/90 text-amber-900' }
+
+  if (catType === 'thali' || slug === 'thalis') return { emoji: '🍱', color: 'bg-amber-100/80 text-amber-900' }
+  if (catType === 'snack' || slug === 'snack') return { emoji: '🥟', color: 'bg-orange-100/80 text-orange-900' }
+  if (catType === 'sabji' || slug === 'sabji') return { emoji: '🍛', color: 'bg-emerald-100/80 text-emerald-900' }
+  if (catType === 'sweet' || slug === 'sweet') return { emoji: '🍯', color: 'bg-yellow-100/80 text-yellow-900' }
+  if (catType === 'beverage' || slug === 'beverage') return { emoji: '🥛', color: 'bg-cyan-100/80 text-cyan-900' }
+  if (catType === 'bread' || slug === 'bread') return { emoji: '🫓', color: 'bg-amber-50/90 text-amber-900' }
+  if (slug === 'accompaniment') return { emoji: '✨', color: 'bg-emerald-50 text-emerald-800' }
   return { emoji: '🍲', color: 'bg-neutral-100 text-neutral-800' }
 }
 
@@ -79,27 +82,16 @@ export function CategoryShowcaseBar({
     })
     .sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0))
 
-  const displayItems: CategoryPillItem[] = [
-    { key: 'all', label: 'All', slug: 'all', image: null, emoji: '🍽️' },
-    ...activeCategories.map((cat) => ({
-      key: cat.id,
-      label: cat.name,
-      slug: cat.slug,
-      image: cat.image_url || null,
-      emoji: getCategoryVisuals(cat).emoji,
-    })),
-  ]
-
-  // If there are uncategorized items with count > 0, include "Other" pill
-  if (itemCounts && (itemCounts['other'] ?? 0) > 0) {
-    displayItems.push({
-      key: 'other',
-      label: 'Other',
-      slug: 'other',
-      image: null,
-      emoji: '🍛',
-    })
-  }
+  const displayItems: CategoryPillItem[] =
+    activeCategories.length > 0
+      ? activeCategories.map((cat) => ({
+          key: cat.id,
+          label: cat.name,
+          slug: cat.slug,
+          image: cat.image_url || null,
+          emoji: getCategoryVisuals(cat).emoji,
+        }))
+      : [{ key: 'thalis', label: 'Thalis', slug: 'thalis', image: null, emoji: '🍱' }]
 
   return (
     <div className={cn('w-full overflow-x-auto scrollbar-none no-scrollbar py-1', className)}>
@@ -107,9 +99,9 @@ export function CategoryShowcaseBar({
         {displayItems.map((cat) => {
           const isActive =
             activeCategory === cat.key ||
-            (activeCategory !== 'all' &&
-              ((Boolean(cat.slug) && cat.slug?.toLowerCase() === activeCategory.toLowerCase()) ||
-               cat.label.toLowerCase() === activeCategory.toLowerCase()))
+            ((Boolean(cat.slug) && cat.slug?.toLowerCase() === activeCategory.toLowerCase()) ||
+             cat.label.toLowerCase() === activeCategory.toLowerCase()) ||
+            activeCategory === 'all'
 
           return (
             <button

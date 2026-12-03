@@ -14,3 +14,8 @@
 3. **Customer-First Information Architecture**:
    - Highlight what customers care about most: item names, food photos, order summary, total price, delivery status, easy one-tap reordering, and ratings.
    - Demote technical identifiers (e.g. order IDs / hash strings) to small, secondary reference text.
+
+## Daily EOD Work Report Guidelines
+- When the user requests an End of Day (EOD) work report or today's activity summary:
+  - Aggregate and review all work completed across all Antigravity chats/sessions during the day (inspecting changes and history across both `foodIQ_web` and `foodIQ_admin`).
+  - Present the report in **simple plain text sentences separated by a blank line** (no bullet symbols, asterisks, or numbering).

@@ -39,6 +39,7 @@ export function CatalogSyncProvider({ children }: CatalogSyncProviderProps) {
         queryClient.invalidateQueries({ queryKey: ['always-available-items'] })
         queryClient.invalidateQueries({ queryKey: ['popular-items'] })
         queryClient.invalidateQueries({ queryKey: ['todays-special'] })
+        queryClient.invalidateQueries({ queryKey: ['thali-option-groups'] })
         // Invalidate cart so active cart items reflect updated prices / availability
         queryClient.invalidateQueries({ queryKey: ['cart'] })
       }, 150)
@@ -73,13 +74,13 @@ export function CatalogSyncProvider({ children }: CatalogSyncProviderProps) {
     const monitoredTables = [
       'food_items',
       'food_item_variants',
+      'thalis',
+      'thali_fixed_items',
+      'thali_option_groups',
+      'thali_option_items',
       'daily_menus',
       'daily_menu_items',
       'categories',
-      'thali_items',
-      'thali_option_groups',
-      'thali_option_items',
-      'thali_components',
     ]
 
     for (const table of monitoredTables) {

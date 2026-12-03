@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import dayjs from 'dayjs'
-import { Star } from 'lucide-react'
+import { AlertCircle, CheckCircle2, Clock, MessageCircle, PhoneCall, Star, Utensils } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -11,11 +11,13 @@ import { OrderStatusTimeline } from '@/components/common/order-status-timeline'
 import { ReviewFormDialog } from '@/features/reviews/components/review-form-dialog'
 import { useMyReviewsForOrder } from '@/features/reviews/hooks/use-reviews'
 import { useOrder } from '@/features/orders/hooks/use-orders'
-import { CURRENCY_SYMBOL } from '@/constants'
+import { useAuth } from '@/hooks/use-auth'
+import { CONTACT_INFO, CURRENCY_SYMBOL } from '@/constants'
 
 export function OrderDetailPage() {
   const { id = '' } = useParams()
   const { data: order, isPending, isError, refetch } = useOrder(id)
+  const { isVerified } = useAuth()
   const { data: myReviews } = useMyReviewsForOrder(id)
   const [reviewTarget, setReviewTarget] = useState<{
     foodItemId: string
@@ -59,13 +61,101 @@ export function OrderDetailPage() {
         <OrderStatusBadge status={order.status} />
       </div>
 
+      {order.status === 'pending' && (
+        <div className="mb-6 flex items-start gap-3 rounded-2xl border border-amber-200/90 bg-amber-50/90 p-4 shadow-xs">
+          <Clock className="size-5 text-amber-700 mt-0.5 shrink-0" />
+          <div className="space-y-0.5">
+            <h3 className="font-semibold text-sm text-amber-950">Awaiting Kitchen &amp; Admin Confirmation</h3>
+            <p className="text-xs text-amber-900/90 leading-relaxed">
+              We have received your order. Our kitchen team is reviewing it and will confirm acceptance shortly before meal preparation begins.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {order.status === 'accepted' && (
+        <div className="mb-6 flex items-start gap-3 rounded-2xl border border-emerald-200/90 bg-emerald-50/90 p-4 shadow-xs">
+          <CheckCircle2 className="size-5 text-emerald-700 mt-0.5 shrink-0" />
+          <div className="space-y-0.5">
+            <h3 className="font-semibold text-sm text-emerald-950">Order Confirmed &amp; In Kitchen</h3>
+            <p className="text-xs text-emerald-900/90 leading-relaxed">
+              Your order is confirmed! Fresh cooking and packing have begun. You can track live updates below as your meal prepares for dispatch.
+            </p>
+          </div>
+        </div>
+      )}
+
       <div className="grid gap-6 sm:grid-cols-3">
         <Card className="sm:col-span-2">
-          <CardHeader>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-base">Status</CardTitle>
+            {['pending', 'accepted', 'ready', 'out_for_delivery'].includes(order.status) && (
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+                <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                Live updates active
+              </span>
+            )}
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-4">
             <OrderStatusTimeline status={order.status} />
+
+            {!isVerified && order.status === 'pending' && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50/80 p-3.5 text-left space-y-2">
+                <div className="flex items-center gap-2 text-amber-900 font-semibold text-xs sm:text-sm">
+                  <Utensils className="size-4 text-amber-600 shrink-0" />
+                  <span>First Order: Kitchen Review in Progress</span>
+                </div>
+                <p className="text-xs text-amber-800 leading-relaxed">
+                  Since this is your first order with FoodIQ, our kitchen team will quickly confirm your delivery details before cooking. We may call your contact number to verify.
+                </p>
+                <div className="pt-0.5 flex flex-wrap items-center gap-3 text-xs">
+                  <a
+                    href={`tel:${CONTACT_INFO.phone}`}
+                    className="inline-flex items-center gap-1 font-semibold text-amber-900 hover:underline"
+                  >
+                    <PhoneCall className="size-3.5" /> Call Kitchen
+                  </a>
+                  <span className="text-amber-300">|</span>
+                  <a
+                    href={CONTACT_INFO.whatsappUrl(`Hello FoodIQ, I am inquiring about my first order #${order.order_number}.`)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:underline"
+                  >
+                    <MessageCircle className="size-3.5" /> WhatsApp Support
+                  </a>
+                </div>
+              </div>
+            )}
+
+            {(order.status === 'cancelled' || order.status === 'rejected') && (
+              <div className="rounded-xl border border-rose-200 bg-rose-50/80 p-3.5 text-left space-y-2">
+                <div className="flex items-center gap-2 text-rose-900 font-semibold text-xs sm:text-sm">
+                  <AlertCircle className="size-4 text-rose-600 shrink-0" />
+                  <span>Order Not Confirmed</span>
+                </div>
+                <p className="text-xs text-rose-700 leading-relaxed">
+                  Our kitchen was unable to confirm this order. If your phone was unreachable or address is outside our delivery zone, please contact our team directly.
+                </p>
+                <div className="pt-0.5 flex flex-wrap items-center gap-3 text-xs">
+                  <a
+                    href={`tel:${CONTACT_INFO.phone}`}
+                    className="inline-flex items-center gap-1 font-semibold text-rose-900 hover:underline"
+                  >
+                    <PhoneCall className="size-3.5" /> Call Kitchen
+                  </a>
+                  <span className="text-rose-300">|</span>
+                  <a
+                    href={CONTACT_INFO.whatsappUrl(`Hello FoodIQ, my order #${order.order_number} could not be confirmed. Please assist me.`)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:underline"
+                  >
+                    <MessageCircle className="size-3.5" /> WhatsApp Support
+                  </a>
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
 

@@ -87,7 +87,7 @@ export function useCreateSubscription() {
       subService.createSubscription(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: CUSTOMER_SUB_KEYS.mySubscriptions })
-      toast.success('Your subscription has been created! Welcome to FoodIQ Tiffin.')
+      toast.success('Subscription request sent! Our team will contact you shortly for payment.')
     },
     onError: (err: any) => {
       toast.error(err.message || 'Failed to create subscription. Please try again.')

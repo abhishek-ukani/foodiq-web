@@ -29,6 +29,13 @@ import {
 } from '../hooks/use-subscriptions'
 import { ROUTES } from '@/constants'
 import type { CustomerSubscriptionLedgerItem } from '../services/subscription-service'
+import {
+  computeSubscriptionMetrics,
+  filterSubscriptionLedger,
+  canSkipDeliveryDay,
+  canUndoDeliveryDay,
+  type LedgerFilterStatus,
+} from '../utils/subscription-rules'
 
 dayjs.extend(isSameOrAfter)
 
@@ -37,7 +44,7 @@ export function MySubscriptionPage() {
   const { data: settings } = useSubscriptionSettings()
 
   const [selectedSubId, setSelectedSubId] = useState<string | null>(null)
-  const [filterStatus, setFilterStatus] = useState<'all' | 'upcoming' | 'delivered' | 'skipped'>('upcoming')
+  const [filterStatus, setFilterStatus] = useState<LedgerFilterStatus>('upcoming')
 
   // Target item for skip action
   const [skipTarget, setSkipTarget] = useState<CustomerSubscriptionLedgerItem | null>(null)
@@ -67,96 +74,34 @@ export function MySubscriptionPage() {
   const dinnerCutoff = settings?.dinner_skip_cutoff_time || '19:00:00'
 
   // Progress metrics calculation
-  const metrics = useMemo(() => {
-    if (!ledger?.length) {
-      return {
-        totalMeals: 0,
-        deliveredCount: 0,
-        scheduledCount: 0,
-        skippedCount: 0,
-        progressPercent: 0,
-        lastScheduledDate: null as string | null,
-      }
-    }
-
-    const totalMeals = ledger.length
-    const deliveredCount = ledger.filter((d) => d.status === 'delivered').length
-    const scheduledCount = ledger.filter((d) => d.status === 'scheduled').length
-    const skippedCount = ledger.filter((d) => d.status === 'skipped').length
-    const progressPercent = Math.min(Math.round((deliveredCount / totalMeals) * 100), 100)
-
-    const scheduledDays = ledger
-      .filter((d) => d.status === 'scheduled')
-      .map((d) => d.delivery_date)
-      .sort()
-
-    const lastScheduledDate = scheduledDays.length
-      ? scheduledDays[scheduledDays.length - 1]
-      : null
-
-    return {
-      totalMeals,
-      deliveredCount,
-      scheduledCount,
-      skippedCount,
-      progressPercent,
-      lastScheduledDate,
-    }
-  }, [ledger])
+  const metrics = useMemo(() => computeSubscriptionMetrics(ledger), [ledger])
 
   // Filtered deliveries list
-  const filteredLedger = useMemo(() => {
-    if (!ledger?.length) return []
-    if (filterStatus === 'all') return ledger
-    if (filterStatus === 'upcoming') {
-      return ledger.filter(
-        (d) =>
-          d.status === 'scheduled' &&
-          (d.delivery_date > todayStr || d.delivery_date === todayStr),
-      )
-    }
-    if (filterStatus === 'delivered') {
-      return ledger.filter((d) => d.status === 'delivered')
-    }
-    if (filterStatus === 'skipped') {
-      return ledger.filter((d) => d.status === 'skipped')
-    }
-    return ledger
-  }, [ledger, filterStatus, todayStr])
+  const filteredLedger = useMemo(
+    () => filterSubscriptionLedger(ledger, filterStatus, todayStr),
+    [ledger, filterStatus, todayStr],
+  )
 
   // Helper to check if a delivery can be skipped
-  const canSkip = (item: CustomerSubscriptionLedgerItem) => {
-    if (item.status !== 'scheduled') return false
-    if (metrics.skippedCount >= (currentSub?.skip_limit ?? 0)) return false
-
-    // Past date
-    if (item.delivery_date < todayStr) return false
-
-    // Future date: always allowed
-    if (item.delivery_date > todayStr) return true
-
-    // Today's delivery: check slot cutoff
-    if (item.meal_slot === 'lunch') {
-      return currentTimeStr < lunchCutoff
-    }
-    if (item.meal_slot === 'dinner') {
-      return currentTimeStr < dinnerCutoff
-    }
-    return currentTimeStr < lunchCutoff
-  }
+  const canSkip = (item: CustomerSubscriptionLedgerItem) =>
+    canSkipDeliveryDay(item, {
+      skippedCount: metrics.skippedCount,
+      skipLimit: currentSub?.skip_limit ?? 0,
+      todayStr,
+      currentTimeStr,
+      lunchCutoff,
+      dinnerCutoff,
+    })
 
   // Helper to check if a skip can be undone
-  const canUndo = (item: CustomerSubscriptionLedgerItem) => {
-    if (item.status !== 'skipped') return false
-    if (!settings?.allow_undo_skip) return false
-
-    if (item.delivery_date < todayStr) return false
-    if (item.delivery_date > todayStr) return true
-
-    if (item.meal_slot === 'lunch') return currentTimeStr < lunchCutoff
-    if (item.meal_slot === 'dinner') return currentTimeStr < dinnerCutoff
-    return currentTimeStr < lunchCutoff
-  }
+  const canUndo = (item: CustomerSubscriptionLedgerItem) =>
+    canUndoDeliveryDay(item, {
+      allowUndoSkip: Boolean(settings?.allow_undo_skip),
+      todayStr,
+      currentTimeStr,
+      lunchCutoff,
+      dinnerCutoff,
+    })
 
   const handleConfirmSkip = async () => {
     if (!skipTarget) return
@@ -369,7 +314,7 @@ export function MySubscriptionPage() {
               <div className="flex items-center gap-2 pt-2 border-t text-xs text-emerald-700 dark:text-emerald-300">
                 <Sparkles className="size-3.5 shrink-0 text-emerald-600" />
                 <span>
-                  <strong>Complimentary Snack Included:</strong> Daily fresh snack (farsan / fryums) is delivered free with every meal.
+                  <strong>Complimentary Snack Included:</strong> Daily fresh snack (e.g. crisp fryums) is delivered free with every meal.
                 </span>
               </div>
             </CardContent>
@@ -417,21 +362,25 @@ export function MySubscriptionPage() {
               </div>
 
               {/* Status Filters */}
-              <div className="flex items-center gap-1.5 p-1 bg-muted/60 rounded-xl border text-xs">
-                {(['upcoming', 'all', 'delivered', 'skipped'] as const).map((tab) => (
-                  <button
-                    key={tab}
-                    type="button"
-                    onClick={() => setFilterStatus(tab)}
-                    className={`px-3 py-1.5 rounded-lg font-semibold capitalize transition-all ${
-                      filterStatus === tab
-                        ? 'bg-background text-foreground shadow-xs'
-                        : 'text-muted-foreground hover:text-foreground'
-                    }`}
-                  >
-                    {tab}
-                  </button>
-                ))}
+              <div className="grid grid-cols-4 sm:inline-flex items-center gap-1 p-1 bg-muted/60 rounded-xl border border-border/80 text-xs w-full sm:w-auto">
+                {(['upcoming', 'all', 'delivered', 'skipped'] as const).map((tab) => {
+                  const isActive = filterStatus === tab
+                  return (
+                    <button
+                      key={tab}
+                      type="button"
+                      aria-pressed={isActive}
+                      onClick={() => setFilterStatus(tab)}
+                      className={`min-h-[40px] sm:min-h-[34px] px-3 py-1.5 rounded-lg font-semibold capitalize transition-all cursor-pointer whitespace-nowrap text-center ${
+                        isActive
+                          ? 'bg-primary text-primary-foreground shadow-sm'
+                          : 'text-muted-foreground hover:text-foreground hover:bg-background/60'
+                      }`}
+                    >
+                      {tab}
+                    </button>
+                  )
+                })}
               </div>
             </div>
           </CardHeader>

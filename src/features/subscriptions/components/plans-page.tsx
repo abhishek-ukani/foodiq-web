@@ -268,7 +268,7 @@ export function PlansPage() {
               </div>
               <h4 className="font-bold text-sm text-foreground">Complimentary Snack 🥟</h4>
               <p className="text-[11px] text-muted-foreground leading-relaxed">
-                Every thali includes a complimentary daily snack (farsan / crisp fryums) at zero extra cost.
+                Every thali includes a complimentary daily snack (e.g. crisp fryums) at zero extra cost.
               </p>
             </div>
 
@@ -354,7 +354,7 @@ export function PlansPage() {
             <AccordionContent className="text-xs text-muted-foreground leading-relaxed pb-3">
               Every subscription thali comes with your choice of hot breads (Phulka Roti or Bhakhari),
               freshly cooked daily sabjis, authentic Kathiyawadi dal or kadhi, and steamed rice. Additionally,
-              <strong> a complimentary daily snack (farsan / crisp fryums)</strong> is included free in every single meal!
+              <strong> a complimentary daily snack (e.g. crisp fryums)</strong> is included free in every single meal!
               Fresh salad, pickle, and weekly sweets (for eligible plans) complete your hearty home-style dining experience.
             </AccordionContent>
           </AccordionItem>

@@ -16,10 +16,11 @@ const THALI_ITEMS = [
   '2 Sabji',
   'Dal',
   'Rice',
-  'Salad',
-  'Papad',
   'Sweet',
+  'Snack / Farsan (Free Add-on)',
+  'Salad',
   'Pickle',
+  'Papad',
   'Chhas',
 ]
 

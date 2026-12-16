@@ -39,6 +39,9 @@ export type UnitType = 'gm' | 'kg' | 'pc' | 'ml' | 'ltr'
 export type StockStatus = 'IN_STOCK' | 'FEW_LEFT' | 'OUT_OF_STOCK'
 export type SupplierStatus = 'ACTIVE' | 'INACTIVE' | 'BLOCKED'
 export type PoStatus = 'DRAFT' | 'ORDERED' | 'PARTIALLY_RECEIVED' | 'RECEIVED' | 'CANCELLED'
+export type SubscriptionPlanType = 'standard' | 'custom'
+export type SubscriptionStatus = 'pending_payment' | 'active' | 'completed' | 'cancelled'
+export type SubscriptionDayStatus = 'scheduled' | 'delivered' | 'skipped' | 'kitchen_cancelled'
 
 type BranchRow = {
   id: string
@@ -121,7 +124,7 @@ type CategoryRow = {
   updated_at: string
 }
 
-type FoodItemRow = {
+export type FoodItemRow = {
   id: string
   branch_id: string
   category_id: string | null
@@ -223,51 +226,126 @@ export type ThaliOptionItemRow = {
   created_at: string
 }
 
-type SubscriptionPlanRow = {
+type ThaliComponentCategoryType = 'bread' | 'sabji' | 'sweet' | 'snack' | 'accompaniment' | 'beverage' | 'rice'
+
+type ThaliComponentRow = {
   id: string
-  branch_id: string | null
+  food_item_id: string
+  category_type: ThaliComponentCategoryType
+  is_active: boolean
+  display_order: number
+  created_at: string
+  updated_at: string
+}
+
+export type SubscriptionPlanRow = {
+  id: string
   name: string
   slug: string
-  thali_food_item_id: string
-  duration_days: number
-  total_meals: number
-  meal_type_allowed: 'lunch_only' | 'dinner_only' | 'both'
-  price: number
-  discount_percentage: number
-  description: string | null
+  short_description: string
+  who_it_is_for: string
+  badge_text: string | null
+  display_order: number
   is_active: boolean
+  duration_meal_days: number
+  schedule_type: 'weekdays_selection' | 'every_other_day'
+  delivery_days: number[]
+  discount_percentage: number
+  skip_limit: number
+  has_weekly_sweet: boolean
+  meal_slots_allowed: string[]
+  renewal_reminder_threshold: number
+  created_at: string
+  updated_at: string
+}
+
+/** Backward-compatibility alias for smooth transition */
+export type PlanVariantRow = SubscriptionPlanRow
+
+export type SubscriptionSettingsRow = {
+  id: string
+  lunch_skip_cutoff_time: string
+  dinner_skip_cutoff_time: string
+  min_lead_days: number
+  max_start_lead_days: number
+  allow_undo_skip: boolean
+  allow_skip_on_last_day: boolean
+  default_meal_thali_id: string | null
+  sweet_food_item_id: string | null
+  sweet_weekday_rule: string
+  contact_whatsapp_number: string
+  updated_at: string
+  updated_by: string | null
+}
+
+export type KitchenClosedDateRow = {
+  id: string
+  closed_date: string
+  reason: string | null
+  created_by: string | null
   created_at: string
 }
 
-type UserSubscriptionRow = {
+export type SubscriptionRow = {
   id: string
+  subscription_number: string
   user_id: string
   plan_id: string
-  address_id: string | null
-  default_delivery_slot_id?: string | null
+  plan_variant_id?: string
+  meal_thali_id: string | null
+  thali_snapshot: Json | null
+  plan_type: SubscriptionPlanType
+  custom_template: Json | null
+  status: SubscriptionStatus
+  meal_slot: 'lunch' | 'dinner' | 'both'
+  delivery_slot_id: string | null
+  address_id: string
   start_date: string
-  end_date: string
-  total_meals: number
-  meals_remaining: number
-  status: 'active' | 'paused' | 'cancelled' | 'expired'
-  paused_from: string | null
-  paused_until: string | null
+  duration_meal_days: number
+  per_day_price: number
+  original_price: number
+  discount_percentage: number
+  discount_amount: number
+  final_price_paid: number
+  skip_limit: number
+  has_weekly_sweet: boolean
+  schedule_type: string
+  delivery_days: number[]
+  plan_snapshot: Json
+  variant_snapshot?: Json
+  address_snapshot: Json
+  renewal_reminder_threshold: number
+  payment_method: string
+  payment_reference: string | null
+  payment_status: string
+  payment_notes: string | null
+  confirmed_at: string | null
+  confirmed_by: string | null
+  cancelled_at: string | null
+  cancellation_reason: string | null
   created_at: string
+  updated_at: string
 }
 
-type SubscriptionDailyDeliveryRow = {
+export type SubscriptionDayRow = {
   id: string
   subscription_id: string
   user_id: string
   delivery_date: string
-  meal_type: MealType
-  status: 'scheduled' | 'customized' | 'auto_fulfilled' | 'skipped' | 'delivered' | 'cancelled'
+  meal_slot: string
+  sequence_number: number
+  meal_thali_id: string | null
+  status: SubscriptionDayStatus
+  includes_sweet: boolean
+  sweet_food_item_id: string | null
   order_id: string | null
-  selected_customizations: Json
-  customized_at: string | null
+  skipped_at: string | null
+  cancelled_at: string | null
+  delivered_at: string | null
+  notes: string | null
   created_at: string
+  updated_at: string
 }
-
 type DailyMenuRow = {
   id: string
   branch_id: string
@@ -462,6 +540,7 @@ type OrderRow = {
   dispatched_at: string | null
   delivered_at: string | null
   cancelled_at: string | null
+  subscription_day_id: string | null
   assigned_to: string | null
   created_at: string
   updated_at: string
@@ -628,7 +707,7 @@ type SystemConfigRow = {
   updated_at: string
 }
 
-type AuditLogRow = {
+export type AuditLogRow = {
   id: string
   actor_id: string | null
   actor_email: string | null
@@ -723,9 +802,18 @@ export interface Database {
         ThaliOptionItemRow,
         'price_delta' | 'is_default' | 'display_order' | 'is_active'
       >
-      subscription_plans: TableOf<SubscriptionPlanRow, 'discount_percentage' | 'is_active'>
-      user_subscriptions: TableOf<UserSubscriptionRow, 'status'>
-      subscription_daily_deliveries: TableOf<SubscriptionDailyDeliveryRow, 'status'>
+      thali_components: TableOf<ThaliComponentRow, 'is_active' | 'display_order'>
+      subscription_plans: TableOf<
+        SubscriptionPlanRow,
+        'display_order' | 'is_active' | 'discount_percentage' | 'skip_limit' | 'has_weekly_sweet' | 'meal_slots_allowed' | 'renewal_reminder_threshold'
+      >
+      subscription_settings: TableOf<SubscriptionSettingsRow>
+      kitchen_closed_dates: TableOf<KitchenClosedDateRow>
+      subscriptions: TableOf<
+        SubscriptionRow,
+        'status' | 'plan_type' | 'renewal_reminder_threshold' | 'payment_method' | 'payment_status'
+      >
+      subscription_days: TableOf<SubscriptionDayRow, 'status' | 'includes_sweet'>
       daily_menus: TableOf<DailyMenuRow>
       daily_menu_items: TableOf<DailyMenuItemRow, 'display_order' | 'is_available' | 'is_special'>
       price_history: TableOf<PriceHistoryRow>
@@ -764,6 +852,66 @@ export interface Database {
           p_preferred_lunch_time?: string | null
         }
         Returns: OrderRow
+      }
+      get_subscription_quote: {
+        Args: {
+          p_plan_id: string
+          p_meal_slot: string
+          p_meal_thali_id?: string | null
+          p_variant_id?: string
+        }
+        Returns: Json
+      }
+      create_subscription: {
+        Args: {
+          p_plan_id: string
+          p_meal_slot: string
+          p_start_date: string
+          p_address_id: string
+          p_delivery_slot_id?: string | null
+          p_payment_method?: string
+          p_meal_thali_id?: string | null
+          p_variant_id?: string
+        }
+        Returns: Json
+      }
+      skip_day: {
+        Args: {
+          p_subscription_day_id: string
+        }
+        Returns: Json
+      }
+      undo_skip: {
+        Args: {
+          p_subscription_day_id: string
+        }
+        Returns: Json
+      }
+      admin_close_date: {
+        Args: {
+          p_closed_date: string
+          p_reason?: string | null
+        }
+        Returns: Json
+      }
+      admin_reopen_date: {
+        Args: {
+          p_closed_date: string
+        }
+        Returns: Json
+      }
+      admin_confirm_payment: {
+        Args: {
+          p_subscription_id: string
+          p_payment_notes?: string | null
+        }
+        Returns: Json
+      }
+      generate_daily_orders: {
+        Args: {
+          p_target_date?: string | null
+        }
+        Returns: Json
       }
       reorder: {
         Args: { p_order_id: string }

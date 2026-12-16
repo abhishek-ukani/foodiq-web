@@ -482,6 +482,13 @@ export function CheckoutPage() {
                             </p>
                           )}
 
+                          {/* Complimentary Snack for Thalis */}
+                          {item.food_items?.kind === 'thali' && (
+                            <p className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                              ✓ Includes complimentary snack (farsan / fryums)
+                            </p>
+                          )}
+
                           {/* Special instructions */}
                           {item.special_instructions && (
                             <p className="text-xs text-muted-foreground/80 italic">
